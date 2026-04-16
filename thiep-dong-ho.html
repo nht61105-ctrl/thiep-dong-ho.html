@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thiệp Đông Hồ Số</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Be Vietnam Pro',sans-serif;background:#f5e6c8;min-height:100vh;padding:24px 16px}
+  h1.title{font-family:'Playfair Display',serif;font-size:26px;color:#7a2a1a;text-align:center;margin-bottom:6px;letter-spacing:1px}
+  .subtitle{text-align:center;font-size:12px;color:#a0522d;margin-bottom:24px;letter-spacing:3px;text-transform:uppercase}
+  .container{max-width:960px;margin:0 auto}
+  .main{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:640px){.main{grid-template-columns:1fr}}
+  .panel{background:#fff8ee;border:1px solid #d4a855;border-radius:12px;padding:16px;margin-bottom:14px}
+  .panel-title{font-size:12px;font-weight:600;color:#7a2a1a;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+  .paintings{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .paint-wrap{text-align:center;cursor:pointer}
+  .paint-item{border-radius:10px;overflow:hidden;border:2px solid transparent;transition:all .2s;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#fff3d6;font-size:52px}
+  .paint-item.active{border-color:#c0392b;box-shadow:0 0 0 3px #f39c1240}
+  .paint-item:hover{border-color:#a0522d}
+  .paint-label{font-size:11px;color:#7a2a1a;margin-top:5px;font-weight:500}
+  .chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .chip{padding:5px 11px;border-radius:20px;border:1px solid #d4a855;background:#fff8ee;font-size:11px;color:#7a2a1a;cursor:pointer;transition:all .2s;font-family:'Be Vietnam Pro',sans-serif}
+  .chip:hover,.chip.active{background:#c0392b;color:#fff;border-color:#c0392b}
+  textarea{width:100%;height:88px;border:1px solid #d4a855;border-radius:8px;background:#fffdf5;padding:10px;font-size:13px;color:#3d1c00;resize:none;font-family:'Be Vietnam Pro',sans-serif;outline:none}
+  textarea:focus{border-color:#c0392b}
+  label.lbl{font-size:11px;color:#a0522d;font-weight:500;margin-bottom:5px;display:block}
+  select{width:100%;padding:8px 12px;border:1px solid #d4a855;border-radius:8px;background:#fffdf5;color:#3d1c00;font-size:13px;font-family:'Be Vietnam Pro',sans-serif;outline:none;cursor:pointer}
+  .preview-panel{background:#fff8ee;border:1px solid #d4a855;border-radius:12px;padding:16px}
+  canvas{display:block;width:100%;border-radius:8px;border:1px solid #d4a855}
+  .btn-dl{display:block;width:100%;margin-top:12px;padding:12px;background:linear-gradient(135deg,#c0392b,#8e1a0e);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Be Vietnam Pro',sans-serif;letter-spacing:.5px;transition:opacity .2s}
+  .btn-dl:hover{opacity:.88}
+  .hint{font-size:11px;color:#a0522d;text-align:center;margin-top:8px}
+  .note{background:#fff3d6;border:1px solid #d4a855;border-radius:8px;padding:10px 14px;font-size:12px;color:#7a2a1a;text-align:center;margin-bottom:20px}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1 class="title">✦ Thiệp Đông Hồ Số ✦</h1>
+  <p class="subtitle">Tạo thiệp dân gian · Chia sẻ yêu thương</p>
+  <div class="note">🎨 Chọn tranh → Viết lời chúc → Tải về và chia sẻ lên mạng xã hội</div>
+
+  <div class="main">
+    <!-- Cột trái: Tuỳ chỉnh -->
+    <div>
+      <div class="panel">
+        <div class="panel-title">🖼 Chọn tranh Đông Hồ</div>
+        <div class="paintings" id="paintGrid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">✍ Lời chúc</div>
+        <label class="lbl">Gợi ý nhanh</label>
+        <div class="chip-row" id="chips"></div>
+        <label class="lbl" style="margin-top:10px">Viết lời chúc của bạn</label>
+        <textarea id="txt" placeholder="Chúc mừng năm mới, vạn sự như ý..."></textarea>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">🎨 Kiểu chữ</div>
+        <label class="lbl">Chọn phông chữ</label>
+        <select id="fontSel">
+          <option value="'Playfair Display',serif">Cổ điển (Playfair)</option>
+          <option value="'Be Vietnam Pro',sans-serif">Hiện đại (Be Vietnam)</option>
+          <option value="cursive">Thư pháp</option>
+          <option value="Georgia,serif">Georgia Serif</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Cột phải: Preview -->
+    <div>
+      <div class="preview-panel">
+        <div class="panel-title">👁 Xem trước thiệp</div>
+        <canvas id="card"></canvas>
+        <button class="btn-dl" id="dlBtn">⬇ Tải thiệp về máy (PNG)</button>
+        <p class="hint">Ảnh PNG 600×800px · Phù hợp đăng Facebook, Zalo, Instagram</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Dữ liệu tranh ───────────────────────────────────────────
+const paintings = [
+  { id:'ga',  label:'Gà Đại Cát',  emoji:'🐓', draw: drawGa  },
+  { id:'ca',  label:'Cá Chép',     emoji:'🐟', draw: drawCa  },
+  { id:'heo', label:'Lợn Đàn',     emoji:'🐷', draw: drawHeo },
+  { id:'trau',label:'Trâu Vàng',   emoji:'🐃', draw: drawTrau},
+];
+const greetings = [
+  'Chúc mừng năm mới!',
+  'Vạn sự như ý 🌸',
+  'An khang thịnh vượng',
+  'Phúc Lộc Thọ',
+  'Tân xuân vui vẻ',
+  'Năm mới bình an',
+  'Sức khoẻ dồi dào',
+  'Gia đình hạnh phúc',
+];
+let sel = 0;
+
+// ─── Hàm vẽ từng tranh ───────────────────────────────────────
+function drawGa(ctx, W, CY) {
+  ctx.save();
+  // Đuôi lông sặc sỡ
+  const tailColors = ['#e67e22','#f39c12','#c0392b','#27ae60','#2980b9'];
+  for (let i = -2; i <= 2; i++) {
+    ctx.save();
+    ctx.translate(W/2, CY);
+    ctx.rotate(i * 0.22 + 0.9);
+    ctx.fillStyle = tailColors[i + 2];
+    ctx.beginPath(); ctx.ellipse(0, -135, 17, 62, 0, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  // Thân
+  ctx.fillStyle = '#c0392b';
+  ctx.beginPath(); ctx.ellipse(W/2, CY, 88, 108, 0, 0, Math.PI*2); ctx.fill();
+  // Đầu
+  ctx.fillStyle = '#e74c3c';
+  ctx.beginPath(); ctx.arc(W/2, CY - 108, 44, 0, Math.PI*2); ctx.fill();
+  // Mào
+  ctx.fillStyle = '#c0392b';
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.arc(W/2 - 10 + i*10, CY - 152 - (i%2)*8, 8, 0, Math.PI*2); ctx.fill();
+  }
+  // Mắt
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W/2+18, CY-107, 9, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(W/2+20, CY-107, 5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W/2+21, CY-109, 2, 0, Math.PI*2); ctx.fill();
+  // Mỏ
+  ctx.fillStyle = '#f39c12';
+  ctx.beginPath(); ctx.moveTo(W/2+42, CY-103); ctx.lineTo(W/2+58, CY-99); ctx.lineTo(W/2+42, CY-95); ctx.fill();
+  // Chân
+  ctx.strokeStyle = '#e67e22'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(W/2-18, CY+80); ctx.lineTo(W/2-28, CY+130); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W/2+18, CY+80); ctx.lineTo(W/2+28, CY+130); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W/2-28, CY+130); ctx.lineTo(W/2-50, CY+138); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W/2+28, CY+130); ctx.lineTo(W/2+50, CY+138); ctx.stroke();
+  ctx.restore();
+}
+
+function drawCa(ctx, W, CY) {
+  ctx.save();
+  // Thân cá
+  ctx.fillStyle = '#e74c3c';
+  ctx.beginPath(); ctx.ellipse(W/2, CY, 100, 58, 0, 0, Math.PI*2); ctx.fill();
+  // Vảy
+  ctx.fillStyle = 'rgba(255,200,80,0.35)';
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
+    ctx.beginPath(); ctx.arc(W/2 - 65 + c*30 + (r%2)*15, CY - 20 + r*18, 12, 0, Math.PI); ctx.fill();
+  }
+  // Đuôi
+  ctx.fillStyle = '#c0392b';
+  ctx.beginPath(); ctx.moveTo(W/2+98, CY); ctx.lineTo(W/2+160, CY-35); ctx.lineTo(W/2+160, CY+35); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e67e22';
+  ctx.beginPath(); ctx.moveTo(W/2+98, CY); ctx.lineTo(W/2+140, CY-20); ctx.lineTo(W/2+140, CY+20); ctx.closePath(); ctx.fill();
+  // Vây lưng
+  ctx.fillStyle = '#f39c12';
+  ctx.beginPath(); ctx.moveTo(W/2-20, CY-54); ctx.quadraticCurveTo(W/2, CY-90, W/2+20, CY-54); ctx.fill();
+  // Vây bụng
+  ctx.fillStyle = '#e67e22';
+  ctx.beginPath(); ctx.moveTo(W/2-10, CY+48); ctx.quadraticCurveTo(W/2+10, CY+70, W/2+30, CY+48); ctx.fill();
+  // Mắt
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W/2-68, CY-8, 11, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#2c3e50'; ctx.beginPath(); ctx.arc(W/2-66, CY-8, 7, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W/2-63, CY-11, 2.5, 0, Math.PI*2); ctx.fill();
+  // Miệng
+  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(W/2-92, CY+5, 9, 0, Math.PI); ctx.stroke();
+  // Bong bóng
+  ctx.strokeStyle = 'rgba(41,128,185,0.6)'; ctx.lineWidth = 2;
+  [[-115, -22, 7], [-128, -42, 5], [-118, -58, 3.5]].forEach(([dx, dy, r]) => {
+    ctx.beginPath(); ctx.arc(W/2+dx, CY+dy, r, 0, Math.PI*2); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawHeo(ctx, W, CY) {
+  ctx.save();
+  // Heo con bên trái
+  ctx.fillStyle = '#f4c2b8';
+  ctx.beginPath(); ctx.ellipse(W/2-105, CY+30, 40, 28, -0.2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#e8b0a5';
+  ctx.beginPath(); ctx.ellipse(W/2-120, CY+22, 14, 10, -0.3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#2c3e50'; ctx.beginPath(); ctx.arc(W/2-108, CY+22, 4, 0, Math.PI*2); ctx.fill();
+  // Heo con bên phải
+  ctx.fillStyle = '#f4c2b8';
+  ctx.beginPath(); ctx.ellipse(W/2+105, CY+30, 40, 28, 0.2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#e8b0a5';
+  ctx.beginPath(); ctx.ellipse(W/2+120, CY+22, 14, 10, 0.3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#2c3e50'; ctx.beginPath(); ctx.arc(W/2+108, CY+22, 4, 0, Math.PI*2); ctx.fill();
+  // Thân heo mẹ
+  ctx.fillStyle = '#e8a89c';
+  ctx.beginPath(); ctx.ellipse(W/2, CY, 115, 90, 0, 0, Math.PI*2); ctx.fill();
+  // Tai
+  ctx.fillStyle = '#d4736b';
+  ctx.beginPath(); ctx.ellipse(W/2-70, CY-65, 22, 32, -0.4, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(W/2+70, CY-65, 22, 32, 0.4, 0, Math.PI*2); ctx.fill();
+  // Mặt
+  ctx.fillStyle = '#f0b8b0';
+  ctx.beginPath(); ctx.ellipse(W/2, CY-10, 68, 58, 0, 0, Math.PI*2); ctx.fill();
+  // Mũi
+  ctx.fillStyle = '#e8a89c';
+  ctx.beginPath(); ctx.ellipse(W/2, CY+12, 34, 25, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#c0554a';
+  ctx.beginPath(); ctx.arc(W/2-11, CY+12, 7, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W/2+11, CY+12, 7, 0, Math.PI*2); ctx.fill();
+  // Mắt
+  ctx.fillStyle = '#2c3e50';
+  ctx.beginPath(); ctx.arc(W/2-26, CY-18, 7, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W/2+26, CY-18, 7, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(W/2-23, CY-21, 2.5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W/2+29, CY-21, 2.5, 0, Math.PI*2); ctx.fill();
+  // Đuôi xoắn
+  ctx.strokeStyle = '#d4736b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(W/2+112, CY-10, 14, 0, Math.PI*1.5); ctx.stroke();
+  ctx.restore();
+}
+
+function drawTrau(ctx, W, CY) {
+  ctx.save();
+  // Thân trâu
+  ctx.fillStyle = '#5d4037';
+  ctx.beginPath(); ctx.ellipse(W/2+10, CY+10, 120, 82, 0, 0, Math.PI*2); ctx.fill();
+  // Chân
+  ctx.fillStyle = '#3e2723';
+  [[-55,70],[-15,72],[35,72],[75,65]].forEach(([dx,dy])=>{
+    ctx.beginPath();
+    ctx.roundRect(W/2+dx-12, CY+dy, 22, 60, 4);
+    ctx.fill();
+  });
+  // Đầu
+  ctx.fillStyle = '#4e342e';
+  ctx.beginPath(); ctx.ellipse(W/2-80, CY-18, 65, 52, Math.PI*0.15, 0, Math.PI*2); ctx.fill();
+  // Sừng
+  ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(W/2-112, CY-42); ctx.quadraticCurveTo(W/2-145, CY-80, W/2-110, CY-92); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W/2-55, CY-44); ctx.quadraticCurveTo(W/2-35, CY-82, W/2-62, CY-94); ctx.stroke();
+  // Mắt
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W/2-100, CY-22, 12, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(W/2-97, CY-22, 7, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W/2-94, CY-25, 2.5, 0, Math.PI*2); ctx.fill();
+  // Mũi
+  ctx.fillStyle = '#6d4c41';
+  ctx.beginPath(); ctx.ellipse(W/2-136, CY-4, 16, 12, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#4e342e';
+  ctx.beginPath(); ctx.arc(W/2-142, CY-4, 4, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W/2-130, CY-4, 4, 0, Math.PI*2); ctx.fill();
+  // Đuôi
+  ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(W/2+128, CY-10); ctx.quadraticCurveTo(W/2+160, CY+10, W/2+148, CY+50); ctx.stroke();
+  // Gù lưng trâu
+  ctx.fillStyle = '#6d4c41';
+  ctx.beginPath(); ctx.ellipse(W/2-20, CY-68, 50, 22, 0, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+// ─── Render thiệp lên canvas ──────────────────────────────────
+function render() {
+  const canvas = document.getElementById('card');
+  const ctx = canvas.getContext('2d');
+  const W = 600, H = 800;
+  canvas.width = W; canvas.height = H;
+
+  // Nền giấy điệp
+  ctx.fillStyle = '#fdf0d0'; ctx.fillRect(0, 0, W, H);
+
+  // Pattern kẻ nền dân gian
+  ctx.strokeStyle = 'rgba(180,100,40,0.1)'; ctx.lineWidth = 1;
+  for (let i = 0; i < W; i += 28) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,H); ctx.stroke(); }
+  for (let j = 0; j < H; j += 28) { ctx.beginPath(); ctx.moveTo(0,j); ctx.lineTo(W,j); ctx.stroke(); }
+
+  // Viền khắc gỗ
+  ctx.strokeStyle = '#8b2500'; ctx.lineWidth = 10; ctx.strokeRect(8,8,W-16,H-16);
+  ctx.strokeStyle = '#d4a855'; ctx.lineWidth = 3; ctx.strokeRect(18,18,W-36,H-36);
+  ctx.strokeStyle = '#8b2500'; ctx.lineWidth = 2; ctx.strokeRect(24,24,W-48,H-48);
+
+  // Hoa văn góc
+  function corner(x, y, rot) {
+    ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
+    ctx.fillStyle = '#8b2500';
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath(); ctx.arc(i*11, 0, 4 - i*0.5, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, i*11, 4 - i*0.5, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  corner(32,32,0); corner(W-32,32,Math.PI/2); corner(32,H-32,-Math.PI/2); corner(W-32,H-32,Math.PI);
+
+  // Tiêu đề trên
+  ctx.fillStyle = '#7a2a1a'; ctx.textAlign = 'center';
+  ctx.font = 'bold 22px "Playfair Display", serif';
+  ctx.fillText('✦  THIỆP CHÚC MỪNG  ✦', W/2, 70);
+  ctx.font = '14px "Be Vietnam Pro", sans-serif'; ctx.fillStyle = '#a0522d';
+  ctx.fillText('— Phong cách tranh Đông Hồ truyền thống —', W/2, 93);
+
+  // Vùng tranh
+  const paintY = 110, paintH = 440;
+  ctx.fillStyle = '#fff8e7';
+  ctx.beginPath(); ctx.roundRect(45, paintY, W-90, paintH, 8); ctx.fill();
+  ctx.strokeStyle = '#c8a03c'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(45, paintY, W-90, paintH, 8); ctx.stroke();
+
+  // Vẽ hình dân gian
+  paintings[sel].draw(ctx, W, paintY + paintH/2 + 10);
+
+  // Nhãn tên tranh
+  ctx.fillStyle = '#7a2a1a';
+  ctx.font = 'bold 16px "Playfair Display", serif'; ctx.textAlign = 'center';
+  ctx.fillText(paintings[sel].label, W/2, paintY + paintH - 16);
+
+  // Vùng lời chúc
+  const msgY = paintY + paintH + 16;
+  ctx.fillStyle = 'rgba(139,37,0,0.06)';
+  ctx.beginPath(); ctx.roundRect(45, msgY, W-90, 145, 8); ctx.fill();
+  ctx.strokeStyle = '#c8a03c'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(45, msgY, W-90, 145, 8); ctx.stroke();
+
+  // Dải hoa trên lời chúc
+  ctx.fillStyle = '#c8a03c'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('❧  ✿  ❧', W/2, msgY + 22);
+
+  // Lời chúc (tự động xuống dòng)
+  const msg = document.getElementById('txt').value || 'Chúc mừng năm mới, vạn sự như ý!';
+  const fontSel = document.getElementById('fontSel').value;
+  ctx.fillStyle = '#5a1500'; ctx.textAlign = 'center';
+  ctx.font = `20px ${fontSel}`;
+
+  const maxW = W - 130;
+  const lines = [];
+  msg.split('\n').forEach(para => {
+    let line = '';
+    [...para].forEach(ch => {
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = ch; }
+      else line = test;
+    });
+    if (line) lines.push(line);
+  });
+
+  const lh = 32;
+  const startY = msgY + 55 + (2 - lines.length) * lh / 2;
+  lines.forEach((ln, i) => ctx.fillText(ln, W/2, startY + i * lh));
+
+  // Footer
+  ctx.fillStyle = '#a0522d'; ctx.font = '14px "Be Vietnam Pro", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('🌸  Trao gửi yêu thương  🌸', W/2, H - 36);
+  ctx.fillStyle = 'rgba(139,37,0,0.22)'; ctx.font = '11px sans-serif';
+  ctx.fillText('Thiệp Đông Hồ Số', W/2, H - 16);
+}
+
+// ─── Tạo lưới chọn tranh ─────────────────────────────────────
+const grid = document.getElementById('paintGrid');
+paintings.forEach((p, i) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'paint-wrap';
+
+  const item = document.createElement('div');
+  item.className = 'paint-item' + (i === 0 ? ' active' : '');
+  item.id = 'pi' + i;
+  item.textContent = p.emoji;
+  item.onclick = () => {
+    sel = i;
+    document.querySelectorAll('.paint-item').forEach(e => e.classList.remove('active'));
+    item.classList.add('active');
+    render();
+  };
+
+  const lbl = document.createElement('div');
+  lbl.className = 'paint-label';
+  lbl.textContent = p.label;
+
+  wrap.appendChild(item);
+  wrap.appendChild(lbl);
+  grid.appendChild(wrap);
+});
+
+// ─── Gợi ý lời chúc ──────────────────────────────────────────
+const chipWrap = document.getElementById('chips');
+greetings.forEach(g => {
+  const c = document.createElement('button');
+  c.className = 'chip'; c.textContent = g;
+  c.onclick = () => {
+    document.querySelectorAll('.chip').forEach(e => e.classList.remove('active'));
+    c.classList.add('active');
+    document.getElementById('txt').value = g;
+    render();
+  };
+  chipWrap.appendChild(c);
+});
+
+document.getElementById('txt').addEventListener('input', render);
+document.getElementById('fontSel').addEventListener('change', render);
+
+// ─── Tải thiệp ───────────────────────────────────────────────
+document.getElementById('dlBtn').onclick = () => {
+  render();
+  const a = document.createElement('a');
+  a.download = 'thiep-dong-ho-' + paintings[sel].id + '.png';
+  a.href = document.getElementById('card').toDataURL('image/png');
+  a.click();
+};
+
+render();
+</script>
+</body>
+</html>
